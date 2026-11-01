@@ -42,6 +42,15 @@ public class UrlRestController {
         return ResponseEntity.ok(applicationService.getStats(code));
     }
 
+    @DeleteMapping("/api/v1/urls/{code}")
+    @Operation(summary = "Delete a short URL")
+    @ApiResponse(responseCode = "204", description = "Short URL deleted")
+    @ApiResponse(responseCode = "404", description = "Short URL not found")
+    public ResponseEntity<Void> delete(@PathVariable String code) {
+        applicationService.deleteShortUrl(code);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{code}")
     @Operation(summary = "Redirect to original URL")
     @ApiResponse(responseCode = "302", description = "Redirect")

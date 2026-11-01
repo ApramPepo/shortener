@@ -11,6 +11,8 @@ public interface MongoShortUrlRepository extends MongoRepository<ShortUrlDocumen
 
     boolean existsByShortCode(String shortCode);
 
+    long deleteByShortCode(String shortCode);
+
     @Query("{   'shortCode' : ?0  }")
     @Update("{  '$inc' : { 'clickCount' : 1 }  }") /*Prevents race conditions concurrency issue.*/
     void incrementClickCount(String shortCode);

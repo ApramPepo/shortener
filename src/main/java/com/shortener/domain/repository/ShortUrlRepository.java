@@ -17,4 +17,6 @@ public interface ShortUrlRepository {
     boolean existsByShortCode(ShortCode shortCode);
 
     void incrementClickCount(ShortCode shortCode);
+
+    boolean deleteByShortCode(ShortCode shortCode);
 }

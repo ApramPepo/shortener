@@ -76,6 +76,15 @@ public class UrlShortenerApplicationService {
         return toResponse(shortUrl);
     }
 
+    @Transactional
+    public void deleteShortUrl(String code) {
+        ShortCode shortCode = ShortCode.of(code);
+        cachePort.evict(shortCode);
+        if (!shortUrlRepository.deleteByShortCode(shortCode)) {
+            throw new UrlNotFoundException(code);
+        }
+    }
+
     private ShortUrlResponse toResponse(ShortUrl shortURL) {
         return new ShortUrlResponse(
                 shortURL.getShortCode().value(),

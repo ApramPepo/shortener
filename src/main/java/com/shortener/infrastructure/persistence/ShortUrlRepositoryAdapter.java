@@ -43,6 +43,11 @@ public class ShortUrlRepositoryAdapter implements ShortUrlRepository {
         mongoRepository.incrementClickCount(shortCode.value());
     }
 
+    @Override
+    public boolean deleteByShortCode(ShortCode shortCode) {
+        return mongoRepository.deleteByShortCode(shortCode.value()) > 0;
+    }
+
     private ShortUrl toDomain(ShortUrlDocument doc) {
         return new ShortUrl(
                 ShortCode.of(doc.getShortCode()),
