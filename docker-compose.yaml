@@ -75,17 +75,18 @@ services:
       - prometheus
     networks:
       - url-net
-  frontend:
-    build:
-      context: ../shortenerClient
-      dockerfile: Dockerfile
-    container_name: url-frontend
-    ports:
-      - "4200:80"
-    depends_on:
-      - backend
-    networks:
-      - url-net
+# Uncomment the following instructions once you have the frontend available to be connected.
+#  frontend:
+#    build:
+#      context: ../shortenerClient
+#      dockerfile: Dockerfile
+#    container_name: url-frontend
+#    ports:
+#      - "4200:80"
+#    depends_on:
+#      - backend
+#    networks:
+#      - url-net
 
 volumes:
   mongodb_data:
