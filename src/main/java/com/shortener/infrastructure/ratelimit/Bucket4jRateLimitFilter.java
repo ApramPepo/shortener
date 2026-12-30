@@ -20,11 +20,15 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.function.Supplier;
 
@@ -35,6 +39,8 @@ public class Bucket4jRateLimitFilter extends OncePerRequestFilter /*Executes onc
     private final ProxyManager<String> proxyManager;
     private final Supplier<BucketConfiguration> configSupplier;
     private final long capacity;
+    private final String k6BypassToken;
+    private final boolean productionProfile;
 
     public Bucket4jRateLimitFilter(
             /*Config Injection*/
@@ -42,9 +48,13 @@ public class Bucket4jRateLimitFilter extends OncePerRequestFilter /*Executes onc
             @Value("${spring.data.redis.port:6379}") int redisPort,
             @Value("${rate-limit.capacity:100}") long capacity,
             @Value("${rate-limit.refill-tokens:100}") long refillTokens,
-            @Value("${rate-limit.refill-duration:1m}") Duration refillDuration) {
+            @Value("${rate-limit.refill-duration:1m}") Duration refillDuration,
+            @Value("${K6_BYPASS_TOKEN:}") String k6BypassToken,
+            Environment environment) {
 
         this.capacity = capacity;
+        this.k6BypassToken = k6BypassToken;
+        this.productionProfile = environment.acceptsProfiles(Profiles.of("prod", "production"));
 
         /*Config to init Bucket4j backend by Redis*/
         RedisClient redisClient = RedisClient.create("redis://" + redisHost + ":" + redisPort);
@@ -70,6 +80,11 @@ public class Bucket4jRateLimitFilter extends OncePerRequestFilter /*Executes onc
             return;
         }
 
+        if (isLoadTestBypassAuthorized(k6BypassToken, request.getHeader("X-Load-Test-Bypass"), productionProfile)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String clientIp = extractClientIp(request);
         Bucket bucket = proxyManager.builder().build(clientIp, configSupplier);
 
@@ -86,6 +101,16 @@ public class Bucket4jRateLimitFilter extends OncePerRequestFilter /*Executes onc
             response.getWriter().write("{\"error\":\"Rate limit exceeded\",\"status\":429}");
         }
 
+    }
+
+    static boolean isLoadTestBypassAuthorized(String configuredToken, String requestToken, boolean productionProfile) {
+        if (productionProfile || configuredToken == null || configuredToken.isBlank()
+                || requestToken == null || requestToken.isBlank()) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                configuredToken.getBytes(StandardCharsets.UTF_8),
+                requestToken.getBytes(StandardCharsets.UTF_8));
     }
 
     private String extractClientIp(HttpServletRequest request) {

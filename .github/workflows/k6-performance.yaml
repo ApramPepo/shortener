@@ -3,11 +3,10 @@ name: K6 Performance & Integration Test
 on:
   push:
     branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
 
 jobs:
   performance-test:
+    if: github.event_name == 'push' && github.ref_protected && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
 
     steps:
@@ -26,6 +25,8 @@ jobs:
 
       - name: Spin Up Docker Stack
         run: docker compose up --build -d
+        env:
+          K6_BYPASS_TOKEN: ${{ secrets.K6_BYPASS_TOKEN }}
 
       - name: Wait for Backend to be Healthy
         run: |
@@ -38,6 +39,8 @@ jobs:
         uses: grafana/run-k6-action@v1
         with:
           path: ./k6/shortener.js
+        env:
+          K6_BYPASS_TOKEN: ${{ secrets.K6_BYPASS_TOKEN }}
 
       - name: Teardown Environment
         if: always()

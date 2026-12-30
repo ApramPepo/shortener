@@ -4,6 +4,9 @@ import { check, sleep } from 'k6';
 const baseUrl = (__ENV.BASE_URL || 'http://localhost:8085').replace(/\/+$/, '');
 const vus = Number(__ENV.VUS || 1000);
 const maxLoggedBodyLength = 300;
+const loadTestHeaders = __ENV.K6_BYPASS_TOKEN
+  ? { 'X-Load-Test-Bypass': __ENV.K6_BYPASS_TOKEN }
+  : {};
 
 function logRequestFailure(operation, response, reason) {
   const rateLimitHeaders = {};
@@ -46,6 +49,7 @@ export const options = {
 
 export function setup() {
   const response = http.get(`${baseUrl}/actuator/health`, {
+    headers: loadTestHeaders,
     tags: { operation: 'health' },
     timeout: '10s',
   });
@@ -72,7 +76,7 @@ export default function () {
     `${baseUrl}/api/v1/urls`,
     JSON.stringify({ originalUrl }),
     {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...loadTestHeaders },
       tags: { operation: 'create' },
       timeout: '10s',
     },
@@ -103,6 +107,7 @@ export default function () {
 
   const statsUrl = `${baseUrl}/api/v1/urls/${encodeURIComponent(code)}`;
   const initialStats = http.get(statsUrl, {
+    headers: loadTestHeaders,
     tags: { operation: 'stats' },
     timeout: '10s',
   });
@@ -129,6 +134,7 @@ export default function () {
   });
 
   const redirectResponse = http.get(`${baseUrl}/${encodeURIComponent(code)}`, {
+    headers: loadTestHeaders,
     redirects: 0,
     tags: { operation: 'redirect' },
     timeout: '10s',
@@ -142,6 +148,7 @@ export default function () {
   }
 
   const updatedStats = http.get(statsUrl, {
+    headers: loadTestHeaders,
     tags: { operation: 'stats' },
     timeout: '10s',
   });
